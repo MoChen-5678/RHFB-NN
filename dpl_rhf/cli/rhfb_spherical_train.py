@@ -53,6 +53,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lr", type=float, default=1.0e-3)
     parser.add_argument("--logit-lr", type=float, default=2.0e-2)
     parser.add_argument("--energy-weight", type=float, default=2.0)
+    parser.add_argument("--energy-objective", choices=["total", "per_a"], default="total",
+                        help="minimize the total energy E (default) or E/A")
     parser.add_argument("--stationarity-weight", type=float, default=0.0,
                         help="0: energy minimization with residual as diagnostic")
     parser.add_argument("--inverse-weight", type=float, default=10.0)
@@ -118,7 +120,7 @@ def main(argv=None) -> None:
         epochs=args.epochs, hidden=args.hidden, depth=args.depth,
         radial_basis_size=args.radial_basis_size,
         learning_rate=args.lr, logit_learning_rate=args.logit_lr,
-        energy_weight=args.energy_weight, stationarity_weight=args.stationarity_weight,
+        energy_weight=args.energy_weight, energy_objective=args.energy_objective, stationarity_weight=args.stationarity_weight,
         inverse_weight=args.inverse_weight, branch_floor=args.branch_floor,
         print_every=args.print_every, checkpoint_every=args.checkpoint_every,
         seed=args.seed, resume=args.resume, graph_offload=args.graph_offload,

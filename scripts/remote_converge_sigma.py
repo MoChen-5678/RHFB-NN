@@ -39,6 +39,9 @@ def train_arguments(summary: dict, opts=None) -> list[str]:
             "--kappa-limits", *(str(k) for k in kappa_limits),
             "--lr", str(cfg["learning_rate"]), "--logit-lr", str(cfg["logit_learning_rate"]),
             "--energy-weight", str(cfg["energy_weight"]),
+            # Summaries before the total-energy objective trained on E/A.
+            "--energy-objective", (opts.energy_objective if getattr(opts, "energy_objective", None)
+                                   else cfg.get("energy_objective", "per_a")),
             "--stationarity-weight", str(cfg["stationarity_weight"]),
             "--inverse-weight", str(cfg["inverse_weight"]), "--branch-floor", str(cfg["branch_floor"]),
             "--hidden", str(cfg["hidden"]), "--depth", str(cfg["depth"]), "--seed", str(cfg["seed"])]
@@ -142,6 +145,8 @@ def main():
     parser.add_argument("--warm-from-tag", default=None,
                         help="start from <stage>_eval/<set>/<nucleus>/model_final.pt (new space)")
     parser.add_argument("--min-states-per-kappa", type=int, default=0)
+    parser.add_argument("--energy-objective", choices=["total", "per_a"], default=None,
+                        help="override the objective recorded in each run's summary")
     parser.add_argument("--extend-kappa", type=int, nargs=2, default=None, metavar=("NEG", "POS"))
     parser.add_argument("--extend-kappa-min-z", type=int, default=50)
     parser.add_argument("--previous-tag", default="", help="stage resumed by --tag")

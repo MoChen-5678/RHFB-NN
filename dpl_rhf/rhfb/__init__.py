@@ -1,8 +1,8 @@
-"""Experimental blocked RHFB components, separate from the legacy RHF solver.
+"""Run-time resource guards and the spherical D1S angular-momentum reference.
 
-Passing component tests does not certify a complete nuclear PKA1 calculation.
-The nuclear training entry point remains closed until its physics gates have
-been implemented and independently certified.
+The production RHFB solver lives in ``dpl_rhf.rhf`` (``hfb_backend``,
+``hfb_trainer``, ``pairing``); ``basis``, ``pairing`` and
+``angular_pairing_reference`` here are the independent reference used to test it.
 """
 
 FORMAT_VERSION = 1

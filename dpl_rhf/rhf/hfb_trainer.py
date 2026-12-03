@@ -31,6 +31,9 @@ class RHFBTrainingConfig:
     learning_rate: float = 1.0e-3
     logit_learning_rate: float = 2.0e-2
     energy_weight: float = 2.0
+    # "total" minimizes the total energy E (gradients A times those of E/A,
+    # so the gradient clip is scaled by A); "per_a" is the former E/A objective.
+    energy_objective: str = "total"
     # 0 minimizes the energy only; the HFB residual is then a convergence
     # diagnostic and no second-order (create_graph) Fock graph is built.
     # None calibrates a weight from the initial gradient norms.
@@ -407,6 +410,9 @@ def train_rhfb(backend: SphericalRHFBBackend, config: RHFBTrainingConfig, out_di
 
     start = time.time()
     a = backend.case.a
+    if config.energy_objective not in ("total", "per_a"):
+        raise ValueError(f"unknown energy objective {config.energy_objective!r}")
+    energy_scale = float(a) if config.energy_objective == "total" else 1.0
     monitor = float("inf")
     window = max(int(config.convergence_window), 1)
     sigma_history: deque = deque(maxlen=window + 1)
@@ -428,17 +434,17 @@ def train_rhfb(backend: SphericalRHFBBackend, config: RHFBTrainingConfig, out_di
                 alignment = config.alignment_weight * max(
                     0.0, 1.0 - epoch / config.alignment_epochs)
             inverse = _inverse(backend, result, config, alignment)
-            energy_per_a = result.energy_total_tensor / a
+            energy_objective = result.energy_total_tensor * (energy_scale / a)
             stationarity_square = result.stationarity_square_tensor
         if weight_s is None:
             parameters = [p for p in network.parameters() if p.requires_grad]
-            g_e = torch.autograd.grad(energy_per_a, parameters, retain_graph=True, allow_unused=True)
+            g_e = torch.autograd.grad(energy_objective, parameters, retain_graph=True, allow_unused=True)
             g_s = torch.autograd.grad(stationarity_square, parameters, retain_graph=True,
                                       allow_unused=True)
             norm_e = torch.sqrt(sum(torch.sum(g.square()) for g in g_e if g is not None))
             norm_s = torch.sqrt(sum(torch.sum(g.square()) for g in g_s if g is not None))
             weight_s = float((config.energy_weight * norm_e / norm_s.clamp_min(1e-14)).detach().cpu())
-        loss = config.energy_weight * energy_per_a + config.inverse_weight * inverse.loss
+        loss = config.energy_weight * energy_objective + config.inverse_weight * inverse.loss
         if weight_s != 0.0:
             loss = loss + weight_s * stationarity_square
         stationarity = float(torch.sqrt(stationarity_square).detach().cpu())
@@ -450,7 +456,7 @@ def train_rhfb(backend: SphericalRHFBBackend, config: RHFBTrainingConfig, out_di
                                - float(inverse.minimum_branch_score.detach().cpu()))
         if weight_s == 0.0:
             # Exact constraints: the lowest energy is the best variational state.
-            monitor = result.energy_total / a + 1.0e3 * branch_violation ** 2
+            monitor = result.energy_total * (energy_scale / a) + 1.0e3 * branch_violation ** 2
         else:
             monitor = (stationarity / stationarity_reference
                        + config.energy_weight * (result.energy_total / a - energy_reference)
@@ -514,7 +520,8 @@ def train_rhfb(backend: SphericalRHFBBackend, config: RHFBTrainingConfig, out_di
             best_monitor = monitor
             best_state = copy.deepcopy(network.state_dict())
         if epoch % max(config.print_every, 1) == 0 or epoch == config.epochs:
-            print(f"epoch={epoch:5d} E/A={row['energy_per_a_no_com_mev']: .8f} "
+            print(f"epoch={epoch:5d} E={row['energy_total_no_com_mev']: .6f} "
+                  f"E/A={row['energy_per_a_no_com_mev']: .8f} "
                   f"Epair=({row['pairing_energy_n_mev']:.4f},{row['pairing_energy_p_mev']:.4f}) "
                   f"lam=({row['lambda_n_mev']:.3f},{row['lambda_p_mev']:.3f}) "
                   f"S={stationarity:.3e} branch={row['minimum_branch_score']:.3f} "
@@ -544,7 +551,7 @@ def train_rhfb(backend: SphericalRHFBBackend, config: RHFBTrainingConfig, out_di
             temporary.replace(checkpoint)
             break
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(network.parameters(), config.grad_clip)
+        torch.nn.utils.clip_grad_norm_(network.parameters(), config.grad_clip * energy_scale)
         optimizer.step()
         projectors = backend.positive_projectors(
             {k: v.detach() for k, v in result.rhf.hamiltonians.items()})

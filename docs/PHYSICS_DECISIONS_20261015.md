@@ -31,4 +31,4 @@ Robledo–Bertsch 的梯度法对受约束能量作变分，H20 的范数是收�
 
 本轮已落实的代码改动仅为物理含义记录：联合训练报告/检查点现在明确写出驻定残差目标、密度与配对处方、现有阻塞门槛、无海未认证和能量极小值未认证。原参数、场和阻塞算法保留；5项训练入口/准入检查在1.5 GiB硬保护下通过。后续优先固定可验证的物理无海目标，再接入一致的受约束能量选择；同时完成阻塞规范/标签和角向/导数核独立对照。
 
-分项审查：[无海](PHYSICS_NOSEA_REVIEW_20261015.md)、[阻塞](PHYSICS_BLOCKING_REVIEW_20261015.md)、[泛函](PHYSICS_FUNCTIONAL_REVIEW_20261015.md)。
+分项审查：无海（`PHYSICS_NOSEA_REVIEW_20261015.md`，已移出仓库，见 git 历史）、阻塞（`PHYSICS_BLOCKING_REVIEW_20261015.md`，已移出仓库，见 git 历史）、泛函（`PHYSICS_FUNCTIONAL_REVIEW_20261015.md`，已移出仓库，见 git 历史）。

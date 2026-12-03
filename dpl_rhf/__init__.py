@@ -1,4 +1,4 @@
-"""DPL-RHF package for PRL-style nuclear variational DFT."""
+"""RHFB-NN: no-refresh neural spherical RHFB solver (PKA1 + Gogny D1S)."""
 
-__version__ = "2.0.0"
-__release_name__ = "2.0.0-DPL_RMF-fast-1D"
+__version__ = "3.1.0"
+__release_name__ = "3.1.0-RHFB-NN"
